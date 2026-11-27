@@ -201,9 +201,17 @@
     } finally { if (btn) { btn.disabled = false; btn.innerHTML = ic('pin') + t('locate'); } }
   }
   function cityPicker(onDone) {
-    const render = (q) => Data.CITIES.filter(c => !q || Core.normalize(c.ar + ' ' + c.en).includes(Core.normalize(q)))
-      .map((c, i) => `<button class="li" data-c="${Data.CITIES.indexOf(c)}">${ic('pin')}<span class="grow">${esc(lang() === 'ar' ? c.ar : c.en)}</span><span class="muted small">${esc(c.tz)}</span></button>`).join('');
-    sheet(t('choose_city'), `<div class="search-box field">${ic('search')}<input type="search" placeholder="${lang() === 'ar' ? 'ابحث عن مدينة' : 'Search city'}" id="cq"></div>
+    const render = (q) => {
+      let region = '', html = '';
+      Data.CITIES.forEach((c, i) => {
+        if (q && !Core.normalize(c.ar + ' ' + c.en + ' ' + c.region).includes(Core.normalize(q))) return;
+        if (c.region !== region) { region = c.region; html += `<div class="li" style="min-height:0;padding:8px 16px;background:var(--surface-2);font-size:13px;font-weight:700;color:var(--ink-2)">${esc(region)}</div>`; }
+        const sel = S.loc && S.loc.lat === c.lat && S.loc.lng === c.lng;
+        html += `<button class="li" data-c="${i}">${ic('pin')}<span class="grow">${esc(lang() === 'ar' ? c.ar : c.en)}</span>${sel ? ic('check') : ''}</button>`;
+      });
+      return html || `<div class="empty-state">${lang() === 'ar' ? 'لا توجد نتائج' : 'No results'}</div>`;
+    };
+    sheet(t('choose_city'), `<div class="search-box field">${ic('search')}<input type="search" placeholder="${lang() === 'ar' ? 'ابحث عن ولاية أو مدينة (مثل: الرستاق)' : 'Search wilayat or city (e.g. Rustaq)'}" id="cq"></div>
       <div class="list" id="cl">${render('')}</div>
       <details class="card" style="margin-top:12px"><summary>${lang() === 'ar' ? 'إدخال الإحداثيات يدويًا' : 'Enter coordinates manually'}</summary>
         <div class="field" style="margin-top:12px"><label>${lang() === 'ar' ? 'اسم المكان' : 'Place name'}</label><input type="text" id="mn"></div>
