@@ -6,6 +6,7 @@ Two Android apps, built automatically by GitHub Actions on every push.
 |---|---|---|
 | **نور (Noor)**: Islamic app (adhan, Quran, adhkar, qibla…) | `islamic/` | `noor-islamic-apk` |
 | Tap counter | `app/` | `counter-apk` |
+| **VANTA Mod Menu**: floating overlay bubble + dark Material menu, extensible via a central `ModRegistry` (framework shell — add your own hooks for projects you own) | `vanta/` | `vanta-mod-menu-apk` |
 
 ## Get the APK
 1. Open the **Actions** tab, then the latest **Build APK** run.

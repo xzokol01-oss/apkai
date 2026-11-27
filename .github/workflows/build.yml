@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug :islamic:assembleDebug
+      - run: gradle :app:assembleDebug :islamic:assembleDebug :vanta:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: noor-islamic-apk
@@ -42,3 +42,7 @@ jobs:
         with:
           name: counter-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vanta-mod-menu-apk
+          path: vanta/build/outputs/apk/debug/vanta-debug.apk
