@@ -1,12 +1,23 @@
 """Downloads the Quran text (Tanzil Uthmani edition, served by api.alquran.cloud) and
 writes a compact copy into the app assets. The text itself is never altered.
 The build fails if the data is incomplete."""
-import json, sys, urllib.request, hashlib
+import json, sys, os, time, urllib.request, hashlib
 
 URL = "https://api.alquran.cloud/v1/quran/quran-uthmani"
 out = sys.argv[1]
-with urllib.request.urlopen(URL, timeout=120) as r:
-    data = json.load(r)["data"]
+os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+data = None
+for attempt in range(1, 5):
+    try:
+        req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (NoorApp build)", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            data = json.load(r)["data"]
+        break
+    except Exception as e:
+        print(f"attempt {attempt} failed: {e!r}", flush=True)
+        time.sleep(10 * attempt)
+if data is None:
+    sys.exit("could not download the Quran text")
 
 surahs = []
 total = 0
