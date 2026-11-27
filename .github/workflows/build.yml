@@ -11,10 +11,33 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Unit tests (prayer times, qibla, hijri, content)
+        run: node islamic/tests/core.test.js && node islamic/tests/content.test.js
+      - name: Download Quran text (Tanzil Uthmani)
+        run: python3 islamic/tools/prep_quran.py islamic/src/main/assets/data/quran.json
+      - name: Download fonts (Google Fonts, OFL)
+        run: |
+          set -u
+          D=islamic/src/main/assets/fonts; mkdir -p $D
+          B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          get() { curl -fsSL -g "$B/$1" -o "$D/$2" && echo "font $2 ok" || echo "::warning::font $2 not downloaded (system font will be used)"; }
+          get amiriquran/AmiriQuran-Regular.ttf AmiriQuran.ttf
+          get scheherazadenew/ScheherazadeNew-Regular.ttf Scheherazade.ttf
+          get notonaskharabic/NotoNaskhArabic%5Bwght%5D.ttf NotoNaskh.ttf
+          get ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf Plex-Regular.ttf
+          get ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf Plex-SemiBold.ttf
+          get ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf Plex-Bold.ttf
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle assembleDebug
+      - run: gradle :app:assembleDebug :islamic:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-islamic-apk
+          path: islamic/build/outputs/apk/debug/islamic-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: counter-apk

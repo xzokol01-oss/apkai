@@ -1,0 +1,5 @@
+islamic/src/main/assets/data/quran.json
+islamic/src/main/assets/fonts/
+build/
+.gradle/
+*/build/
