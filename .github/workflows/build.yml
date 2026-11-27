@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug :islamic:assembleDebug :vanta:assembleDebug
+      - run: gradle :app:assembleDebug :islamic:assembleDebug :vanta:assembleDebug :cammask:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: noor-islamic-apk
@@ -46,3 +46,7 @@ jobs:
         with:
           name: vanta-mod-menu-apk
           path: vanta/build/outputs/apk/debug/vanta-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cammask-apk
+          path: cammask/build/outputs/apk/debug/cammask-debug.apk

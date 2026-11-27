@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">كاميرا وهمية</string>
+
+    <string name="status_empty">لا توجد صورة محفوظة بعد. اختر صورة من جهازك.</string>
+    <string name="status_ready">الصورة جاهزة. ستُستخدم عند طلب أي تطبيق للكاميرا.</string>
+
+    <string name="btn_pick">اختر صورة</string>
+    <string name="btn_howto">كيف تستخدم التطبيق</string>
+
+    <string name="toast_saved">تم حفظ الصورة</string>
+    <string name="toast_failed">تعذّر قراءة الصورة</string>
+    <string name="toast_no_image_configured">لم يتم اختيار صورة بعد. افتح التطبيق واختر صورة أولاً.</string>
+
+    <string name="howto_title">طريقة الاستخدام</string>
+    <string name="howto_body">١. افتح التطبيق واختر الصورة اللي تبي تظهر بدل الكاميرا.\n\n٢. في أي تطبيق تطلب منه رفع صورة من الكاميرا (واتساب، ماسنجر، تويتر، إلخ)، يسألك أندرويد أي تطبيق كاميرا تستخدم.\n\n٣. اختر \"كاميرا وهمية\" → يرجع لك الصورة اللي اخترتها، بدون ما يفتح العدسة.\n\nملاحظة مهمة: التطبيقات اللي تفتح الكاميرا مباشرة (Camera2 API) زي سناب ستوري، انستا ريل، مكالمات الفيديو، والـRAT الحقيقي - ما يمرّون عبر هذا التطبيق. للحماية من اختراق الكاميرا استخدم زر الخصوصية في أندرويد ١٢+، أو غطاء فيزيائي.</string>
+
+    <string name="ok">تمام</string>
+</resources>

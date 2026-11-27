@@ -7,6 +7,7 @@ Two Android apps, built automatically by GitHub Actions on every push.
 | **نور (Noor)**: Islamic app (adhan, Quran, adhkar, qibla…) | `islamic/` | `noor-islamic-apk` |
 | Tap counter | `app/` | `counter-apk` |
 | **VANTA Mod Menu**: floating overlay bubble + dark Material menu, extensible via a central `ModRegistry` (framework shell — add your own hooks for projects you own) | `vanta/` | `vanta-mod-menu-apk` |
+| **كاميرا وهمية (CamMask)**: acts as an `ACTION_IMAGE_CAPTURE` handler — when any app asks for a camera picture, returns a chosen image from the gallery instead. Intent-based; does not intercept Camera2/video calls (that needs root). | `cammask/` | `cammask-apk` |
 
 ## Get the APK
 1. Open the **Actions** tab, then the latest **Build APK** run.
