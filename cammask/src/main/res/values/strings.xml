@@ -19,4 +19,8 @@
 
     <string name="ok">تمام</string>
     <string name="tile_label">كاميرا وهمية</string>
+    <string name="btn_log">سجل الأخطاء</string>
+    <string name="btn_clear_log">مسح السجل</string>
+    <string name="log_empty">السجل فاضي.</string>
+    <string name="crash_title">حصل خطأ عند الفتح</string>
 </resources>
