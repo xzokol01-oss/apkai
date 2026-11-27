@@ -2,6 +2,16 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
+    <!-- camera body -->
+    <path android:fillColor="#E7EAF0"
+        android:pathData="M26,42 L36,42 L40,36 L68,36 L72,42 L82,42 C84,42 86,44 86,46 L86,74 C86,76 84,78 82,78 L26,78 C24,78 22,76 22,74 L22,46 C22,44 24,42 26,42 Z" />
+    <!-- lens outer -->
     <path android:fillColor="#5B8CFF"
-        android:pathData="M30,42 L30,76 L78,76 L78,42 L66,42 L60,34 L48,34 L42,42 Z M54,50 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
+        android:pathData="M54,60 m-14,0 a14,14 0 1,0 28,0 a14,14 0 1,0 -28,0" />
+    <!-- lens inner -->
+    <path android:fillColor="#0B0D12"
+        android:pathData="M54,60 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    <!-- shutter / flash -->
+    <path android:fillColor="#E7EAF0"
+        android:pathData="M74,46 h4 v2 h-4 z" />
 </vector>
