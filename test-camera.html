@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار الكاميرا الوهمية</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; background: #0B0D12; color: #E7EAF0; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  p { color: #8A93A6; line-height: 1.6; font-size: 15px; }
+  label.btn {
+    display: block; width: 100%; padding: 18px; margin-top: 20px;
+    background: #5B8CFF; color: #fff; text-align: center; border-radius: 12px;
+    font-size: 18px; font-weight: bold; cursor: pointer; box-sizing: border-box;
+  }
+  input[type=file] { display: none; }
+  #preview { margin-top: 20px; max-width: 100%; border-radius: 12px; display: none; }
+  #name { margin-top: 12px; color: #8A93A6; font-size: 13px; word-break: break-all; }
+</style>
+</head>
+<body>
+  <h1>اختبار الكاميرا الوهمية</h1>
+  <p>اضغط الزر تحت. المفروض يظهر لك اختيار بين "الكاميرا" و"كاميرا وهمية". اختار "كاميرا وهمية" → يرد لك صورتك اللي اخترتها فيها.</p>
+
+  <label class="btn">
+    التقاط من الكاميرا
+    <input type="file" accept="image/*" capture="environment" onchange="show(this)">
+  </label>
+
+  <img id="preview" alt="">
+  <div id="name"></div>
+
+<script>
+function show(input) {
+  var f = input.files && input.files[0];
+  if (!f) return;
+  document.getElementById('name').textContent = f.name + ' — ' + Math.round(f.size/1024) + ' KB';
+  var r = new FileReader();
+  r.onload = function(e) {
+    var img = document.getElementById('preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  r.readAsDataURL(f);
+}
+</script>
+</body>
+</html>
