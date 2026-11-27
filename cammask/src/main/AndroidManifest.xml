@@ -9,7 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.CamMask">
 
-        <!-- Launcher: pick + preview the masked image -->
+        <!-- Launcher + "Camera" default handler: open on hardware camera key / lock-screen camera -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -17,9 +17,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" />
+                <action android:name="android.intent.action.CAMERA_BUTTON" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
-        <!-- Handles any app's camera capture request: returns the chosen image -->
+        <!-- Handles any app's capture request: returns the chosen image directly -->
         <activity
             android:name=".CaptureActivity"
             android:exported="true"
@@ -29,8 +35,6 @@
             <intent-filter>
                 <action android:name="android.media.action.IMAGE_CAPTURE" />
                 <action android:name="android.media.action.IMAGE_CAPTURE_SECURE" />
-                <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
-                <action android:name="android.media.action.STILL_IMAGE_CAMERA_SECURE" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>

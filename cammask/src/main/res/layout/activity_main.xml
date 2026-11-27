@@ -64,5 +64,16 @@
             android:text="@string/btn_howto"
             android:textColor="@color/text_primary"
             android:backgroundTint="@color/accent_dim" />
+
+        <Button
+            android:id="@+id/btnShutter"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="20dp"
+            android:text="@string/btn_shutter"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:backgroundTint="@color/accent"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>
