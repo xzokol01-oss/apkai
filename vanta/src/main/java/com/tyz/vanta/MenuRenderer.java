@@ -9,8 +9,8 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.switchmaterial.SwitchMaterial;
+import androidx.appcompat.widget.SwitchCompat;
+
 import com.tyz.vanta.mods.ActionMod;
 import com.tyz.vanta.mods.Mod;
 import com.tyz.vanta.mods.SliderMod;
@@ -72,7 +72,7 @@ public class MenuRenderer {
         }
 
         for (Mod m : mods) {
-            MaterialCardView card = (MaterialCardView) inflater.inflate(R.layout.item_mod_card, body, false);
+            View card = inflater.inflate(R.layout.item_mod_card, body, false);
             TextView label = card.findViewById(R.id.mod_label);
             ViewGroup switchHolder = card.findViewById(R.id.mod_control_switch);
             ViewGroup sliderHolder = card.findViewById(R.id.mod_control_slider);
@@ -92,7 +92,7 @@ public class MenuRenderer {
 
     private void wireToggle(final ToggleMod mod, ViewGroup holder) {
         holder.setVisibility(View.VISIBLE);
-        SwitchMaterial sw = holder.findViewById(R.id.toggle_switch);
+        SwitchCompat sw = holder.findViewById(R.id.toggle_switch);
         sw.setChecked(mod.defaultValue);
         sw.setOnCheckedChangeListener((btn, v) -> {
             mod.onChange.onChange(v);
