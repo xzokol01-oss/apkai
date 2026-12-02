@@ -8,6 +8,7 @@ Two Android apps, built automatically by GitHub Actions on every push.
 | Tap counter | `app/` | `counter-apk` |
 | **VANTA Mod Menu**: floating overlay bubble + dark Material menu, extensible via a central `ModRegistry` (framework shell — add your own hooks for projects you own) | `vanta/` | `vanta-mod-menu-apk` |
 | **كاميرا وهمية (CamMask)**: acts as an `ACTION_IMAGE_CAPTURE` handler — when any app asks for a camera picture, returns a chosen image from the gallery instead. Intent-based; does not intercept Camera2/video calls (that needs root). | `cammask/` | `cammask-apk` |
+| **وكيل الجوال (Phone Agent)**: Arabic chat front end for Claude Code + [phone-harness](https://github.com/ShawnPana/phone-harness) running in Termux. Starts a local bridge (`phoneagent/termux/bridge.js`) through Termux's RUN_COMMAND intent. One-time setup: `curl -fsSL https://raw.githubusercontent.com/xzokol01-oss/apkai/main/phoneagent/termux/setup.sh \| bash` | `phoneagent/` | `phone-agent-apk` |
 
 ## Get the APK
 1. Open the **Actions** tab, then the latest **Build APK** run.

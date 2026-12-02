@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>وكيل الجوال</title>
+<style>
+	:root {
+		--bg: #0E0F13;
+		--surface: #17181E;
+		--surface-2: #1F2027;
+		--line: #2A2B33;
+		--text: #ECEAE6;
+		--muted: #9A9894;
+		--accent: #D97757;
+		--accent-soft: rgba(217, 119, 87, 0.14);
+		--ok: #6FBF8E;
+		--err: #E5706A;
+		--radius: 16px;
+	}
+	* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+	html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+	body {
+		font-family: system-ui, "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;
+		font-size: 16px; line-height: 1.65;
+		display: flex; flex-direction: column;
+	}
+	button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+	input, textarea { font: inherit; color: var(--text); }
+
+	header {
+		display: flex; align-items: center; gap: 10px;
+		padding: 14px 16px; border-bottom: 1px solid var(--line);
+	}
+	header h1 { font-size: 17px; font-weight: 700; margin: 0; flex: 1; }
+	.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--err); }
+	.dot.on { background: var(--ok); }
+	.icon-btn {
+		width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+		background: var(--surface);
+	}
+	.icon-btn svg { width: 20px; height: 20px; stroke: var(--text); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+	main { flex: 1; overflow-y: auto; padding: 16px 14px 8px; }
+	.empty { text-align: center; color: var(--muted); margin-top: 18vh; padding: 0 24px; }
+	.empty .spark { font-size: 34px; color: var(--accent); }
+	.empty h2 { color: var(--text); font-size: 19px; margin: 8px 0 4px; }
+	.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+	.chip {
+		background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+		padding: 7px 14px; font-size: 14px;
+	}
+
+	.msg { margin: 0 0 14px; display: flex; }
+	.msg.user { justify-content: flex-start; }
+	.msg.user .bubble {
+		background: var(--accent-soft); border: 1px solid rgba(217,119,87,0.3);
+		border-radius: var(--radius); border-top-right-radius: 6px;
+		padding: 9px 14px; max-width: 85%; white-space: pre-wrap; word-wrap: break-word;
+	}
+	.msg.bot { flex-direction: column; gap: 8px; }
+	.text { white-space: normal; word-wrap: break-word; }
+	.text p { margin: 0 0 8px; }
+	.text code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: 14px; direction: ltr; unicode-bidi: embed; }
+	.text pre { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; overflow-x: auto; direction: ltr; text-align: left; font-size: 13px; }
+	.text pre code { background: none; padding: 0; }
+
+	.step {
+		background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+		font-size: 13.5px; overflow: hidden;
+	}
+	.step summary {
+		list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: var(--muted);
+	}
+	.step summary::-webkit-details-marker { display: none; }
+	.step .state { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+	.step .label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.step pre {
+		margin: 0; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--bg);
+		direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 260px; overflow-y: auto;
+	}
+	.step.err summary { color: var(--err); }
+	.spinner { width: 13px; height: 13px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+	@keyframes spin { to { transform: rotate(360deg); } }
+	.check { color: var(--ok); font-size: 13px; }
+	.cross { color: var(--err); font-size: 13px; }
+	.error-box { color: var(--err); background: rgba(229,112,106,0.1); border: 1px solid rgba(229,112,106,0.3); border-radius: 12px; padding: 9px 12px; font-size: 14px; white-space: pre-wrap; }
+	.thinking { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+
+	footer { padding: 8px 12px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+	.composer {
+		display: flex; align-items: flex-end; gap: 8px;
+		background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 6px 6px 6px 6px;
+	}
+	.composer textarea {
+		flex: 1; resize: none; border: 0; outline: 0; background: none; padding: 8px 10px;
+		max-height: 140px; min-height: 24px; line-height: 1.5;
+	}
+	.send {
+		width: 40px; height: 40px; border-radius: 50%; background: var(--accent); flex: none;
+		display: grid; place-items: center;
+	}
+	.send:disabled { opacity: .4; }
+	.send svg { width: 18px; height: 18px; fill: #fff; }
+	.send.stop { background: var(--surface-2); border: 1px solid var(--line); }
+	.send.stop svg { fill: var(--text); }
+
+	.sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; z-index: 10; }
+	.sheet {
+		position: fixed; inset: auto 0 0 0; max-height: 88vh; overflow-y: auto; z-index: 11;
+		background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 18px 24px;
+		transform: translateY(105%); transition: transform .25s ease;
+	}
+	.sheet.open { transform: none; }
+	.sheet-backdrop.open { display: block; }
+	.grab { width: 40px; height: 4px; background: var(--line); border-radius: 4px; margin: 4px auto 12px; }
+	.sheet h3 { margin: 18px 0 8px; font-size: 15px; }
+	.sheet p.hint { margin: 0 0 10px; color: var(--muted); font-size: 13.5px; }
+	.row { display: flex; gap: 8px; }
+	.field {
+		flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; outline: 0; min-width: 0;
+	}
+	.field:focus { border-color: var(--accent); }
+	.btn {
+		background: var(--accent); color: #fff; border-radius: 12px; padding: 10px 16px; font-weight: 600; white-space: nowrap;
+	}
+	.btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+	.btn.block { width: 100%; }
+	.out {
+		margin-top: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+		font-size: 12.5px; direction: ltr; text-align: left; white-space: pre-wrap; word-break: break-word; display: none;
+	}
+	.cmd {
+		background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px;
+		direction: ltr; text-align: left; word-break: break-all; margin-bottom: 8px;
+	}
+	ol.steps { margin: 0 0 10px; padding-inline-start: 20px; color: var(--muted); font-size: 13.5px; }
+	ol.steps li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+	<h1>وكيل الجوال</h1>
+	<span class="status"><span class="dot" id="dot"></span><span id="statusText">غير متصل</span></span>
+	<button class="icon-btn" id="newChat" aria-label="محادثة جديدة">
+		<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+	</button>
+	<button class="icon-btn" id="openSettings" aria-label="الإعدادات">
+		<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+	</button>
+</header>
+
+<main id="chat"></main>
+
+<footer>
+	<div class="composer">
+		<textarea id="input" rows="1" placeholder="اطلب أي شي… مثلاً: افتح يوتيوب"></textarea>
+		<button class="send" id="send" aria-label="إرسال">
+			<svg viewBox="0 0 24 24" id="sendIcon"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" transform="scale(-1,1) translate(-24,0)"/></svg>
+		</button>
+	</div>
+</footer>
+
+<div class="sheet-backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+	<div class="grab"></div>
+
+	<h3>1. الإعداد لأول مرة</h3>
+	<ol class="steps">
+		<li>انسخ هذا الأمر وشغّله في Termux مرة وحدة.</li>
+		<li>اضغط «تشغيل الجسر» تحت، ووافق على صلاحية Termux.</li>
+	</ol>
+	<div class="cmd" id="setupCmd"></div>
+	<div class="row">
+		<button class="btn ghost" id="copySetup">نسخ الأمر</button>
+		<button class="btn ghost" id="openTermux">فتح Termux</button>
+	</div>
+
+	<h3>2. الجسر</h3>
+	<p class="hint">يشغّل Claude Code في Termux بالخلفية. شغّله كل ما تعيد تشغيل الجوال.</p>
+	<button class="btn block" id="startBridge">تشغيل الجسر</button>
+
+	<h3>3. ربط الجوال (adb)</h3>
+	<p class="hint">من خيارات المطور ← تصحيح الأخطاء اللاسلكي، اكتب المنفذ الظاهر تحت «عنوان IP والمنفذ».</p>
+	<div class="row">
+		<input class="field" id="adbPort" inputmode="numeric" placeholder="مثلاً 37137" dir="ltr">
+		<button class="btn" id="adbConnect">اتصال</button>
+	</div>
+	<div class="row" style="margin-top:8px">
+		<button class="btn ghost" id="devSettings">خيارات المطور</button>
+		<button class="btn ghost" id="doctor">فحص</button>
+	</div>
+	<div class="out" id="adbOut"></div>
+
+	<h3>الموديل</h3>
+	<input class="field" id="model" dir="ltr" style="width:100%">
+
+	<h3>رمز الجسر</h3>
+	<p class="hint">يتعبى تلقائياً. غيّره بس إذا شغّلت الجسر يدوياً وطلع لك رمز ثاني.</p>
+	<input class="field" id="token" dir="ltr" style="width:100%">
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8765';
+const SETUP_CMD = 'curl -fsSL https://raw.githubusercontent.com/xzokol01-oss/apkai/main/phoneagent/termux/setup.sh | bash';
+const DEFAULT_MODEL = 'claude-sonnet-5-5';
+const SUGGESTIONS = ['افتح يوتيوب وابحث عن roblox', 'وش الظاهر على الشاشة الحين؟', 'شغّل روبلوكس', 'افتح الإعدادات وشوف نسبة البطارية'];
+
+const $ = (id) => document.getElementById(id);
+const native = window.Android || null;
+
+// Persistent state.
+const store = {
+	get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
+	set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} },
+};
+
+let token = store.get('token', '');
+if (!token) {
+	token = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(16).padStart(2, '0')).join('');
+	store.set('token', token);
+}
+let model = store.get('model', DEFAULT_MODEL);
+let turns = store.get('turns', []);
+let active = store.get('active', null);
+let connected = false;
+let polling = false;
+
+// Escape text before any formatting so tool output can never inject markup.
+function escapeHtml(s) {
+	return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderMarkdown(src) {
+	const blocks = String(src).split(/```/);
+	return blocks.map((part, i) => {
+		if (i % 2 === 1) {
+			const code = part.replace(/^[^\n]*\n/, '');
+			return '<pre><code>' + escapeHtml(code) + '</code></pre>';
+		}
+		return escapeHtml(part)
+			.replace(/`([^`]+)`/g, '<code>$1</code>')
+			.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+			.split(/\n{2,}/).map((p) => p.trim() ? '<p>' + p.replace(/\n/g, '<br>') + '</p>' : '').join('');
+	}).join('');
+}
+
+function describeTool(name, input) {
+	input = input || {};
+	if (name === 'Bash') {
+		const cmd = String(input.command || '');
+		if (cmd.includes('phone-harness')) {
+			const body = cmd.split('\n').slice(1).filter((l) => l.trim() && l.trim() !== 'PY').join(' · ');
+			return { label: 'يتحكم بالجوال' + (body ? ': ' + body : ''), detail: cmd };
+		}
+		return { label: input.description || cmd.split('\n')[0], detail: cmd };
+	}
+	const names = { Read: 'يقرأ ملف', Write: 'يكتب ملف', Edit: 'يعدّل ملف', Grep: 'يبحث', Glob: 'يبحث عن ملفات', WebFetch: 'يفتح صفحة', WebSearch: 'يبحث في الويب', TodoWrite: 'يرتب المهام', Task: 'مهمة فرعية' };
+	const target = input.file_path || input.pattern || input.url || input.query || '';
+	return { label: (names[name] || name) + (target ? ': ' + target : ''), detail: JSON.stringify(input, null, 2) };
+}
+
+function resultText(content) {
+	if (typeof content === 'string') return content;
+	if (Array.isArray(content)) return content.map((c) => c.text || (c.type === 'image' ? '[صورة]' : '')).join('\n');
+	return JSON.stringify(content);
+}
+
+// Turn the raw Claude Code stream into display items.
+function buildTurn(events) {
+	const items = [];
+	const tools = {};
+	let stderr = '';
+	let finished = false;
+	for (const ev of events) {
+		if (ev.type === 'assistant' && ev.message && Array.isArray(ev.message.content)) {
+			for (const part of ev.message.content) {
+				if (part.type === 'text' && part.text.trim()) items.push({ kind: 'text', text: part.text });
+				if (part.type === 'tool_use') {
+					const step = Object.assign({ kind: 'step', state: 'run', output: '' }, describeTool(part.name, part.input));
+					tools[part.id] = step;
+					items.push(step);
+				}
+			}
+		} else if (ev.type === 'user' && ev.message && Array.isArray(ev.message.content)) {
+			for (const part of ev.message.content) {
+				if (part.type === 'tool_result' && tools[part.tool_use_id]) {
+					const step = tools[part.tool_use_id];
+					step.state = part.is_error ? 'err' : 'ok';
+					step.output = resultText(part.content).slice(0, 4000);
+				}
+			}
+		} else if (ev.type === 'result') {
+			finished = true;
+			if (ev.is_error || (ev.subtype && ev.subtype !== 'success')) {
+				items.push({ kind: 'error', text: ev.result || ('انتهى بخطأ: ' + ev.subtype) });
+			}
+		} else if (ev.type === 'stderr' || ev.type === 'raw') {
+			stderr += ev.text + '\n';
+		} else if (ev.type === 'bridge_error') {
+			items.push({ kind: 'error', text: ev.message });
+		} else if (ev.type === 'exit') {
+			if (ev.code !== 0 && !finished && stderr.trim()) items.push({ kind: 'error', text: stderr.trim().slice(-1500) });
+			if (ev.code !== 0 && !finished && !stderr.trim() && ev.code !== null) items.push({ kind: 'error', text: 'Claude توقف (رمز ' + ev.code + ')' });
+			if (ev.code === null) items.push({ kind: 'error', text: 'تم الإيقاف' });
+		}
+	}
+	return items;
+}
+
+function renderTurn(container, turn, running) {
+	const items = buildTurn(turn.events || []);
+	let html = '';
+	for (const item of items) {
+		if (item.kind === 'text') html += '<div class="text">' + renderMarkdown(item.text) + '</div>';
+		if (item.kind === 'error') html += '<div class="error-box">' + escapeHtml(item.text) + '</div>';
+		if (item.kind === 'step') {
+			const icon = item.state === 'run' ? (running ? '<span class="spinner"></span>' : '<span class="cross">■</span>')
+				: item.state === 'ok' ? '<span class="check">✓</span>' : '<span class="cross">✕</span>';
+			html += '<details class="step' + (item.state === 'err' ? ' err' : '') + '"><summary><span class="state">' + icon + '</span><span class="label">'
+				+ escapeHtml(item.label) + '</span></summary><pre>' + escapeHtml(item.detail) + (item.output ? '\n\n— النتيجة —\n' + escapeHtml(item.output) : '') + '</pre></details>';
+		}
+	}
+	if (running) html += '<div class="thinking"><span class="spinner"></span><span>يشتغل…</span></div>';
+	container.innerHTML = html;
+}
+
+function render() {
+	const chat = $('chat');
+	if (!turns.length) {
+		chat.innerHTML = '<div class="empty"><div class="spark">✻</div><h2>وش تبي أسوي في جوالك؟</h2><div>اكتب طلبك بالعربي، وClaude يتحكم بالجوال عنك.</div><div class="chips">'
+			+ SUGGESTIONS.map((s) => '<button class="chip">' + escapeHtml(s) + '</button>').join('') + '</div></div>';
+		chat.querySelectorAll('.chip').forEach((b) => b.onclick = () => { $('input').value = b.textContent; send(); });
+		return;
+	}
+	chat.innerHTML = '';
+	turns.forEach((turn, i) => {
+		const user = document.createElement('div');
+		user.className = 'msg user';
+		user.innerHTML = '<div class="bubble">' + escapeHtml(turn.prompt) + '</div>';
+		chat.appendChild(user);
+		const bot = document.createElement('div');
+		bot.className = 'msg bot';
+		bot.id = 'turn-' + i;
+		renderTurn(bot, turn, active && active.index === i);
+		chat.appendChild(bot);
+	});
+	chat.scrollTop = chat.scrollHeight;
+}
+
+function updateComposer() {
+	const busy = !!active;
+	const btn = $('send');
+	btn.classList.toggle('stop', busy);
+	$('sendIcon').innerHTML = busy ? '<rect x="7" y="7" width="10" height="10" rx="2"/>'
+		: '<path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" transform="scale(-1,1) translate(-24,0)"/>';
+}
+
+async function api(path, options) {
+	options = options || {};
+	const res = await fetch(API + path, {
+		method: options.method || 'GET',
+		headers: { 'Content-Type': 'application/json', 'X-Token': token },
+		body: options.body ? JSON.stringify(options.body) : undefined,
+	});
+	const data = await res.json().catch(() => ({}));
+	if (!res.ok) { const err = new Error(data.error || ('HTTP ' + res.status)); err.status = res.status; throw err; }
+	return data;
+}
+
+async function checkHealth() {
+	try {
+		await fetch(API + '/health');
+		connected = true;
+	} catch (e) {
+		connected = false;
+	}
+	$('dot').classList.toggle('on', connected);
+	$('statusText').textContent = connected ? 'متصل' : 'غير متصل';
+}
+
+async function send() {
+	if (active) return stop();
+	const prompt = $('input').value.trim();
+	if (!prompt) return;
+	if (!connected) {
+		await checkHealth();
+		if (!connected) {
+			toast('الجسر مو شغال. افتح الإعدادات واضغط «تشغيل الجسر»');
+			openSheet();
+			return;
+		}
+	}
+	const cont = turns.length > 0;
+	try {
+		const data = await api('/chat', { method: 'POST', body: { prompt, cont, model } });
+		turns.push({ prompt, events: [] });
+		active = { id: data.id, index: turns.length - 1, next: 0 };
+		$('input').value = '';
+		autoGrow();
+		save();
+		render();
+		updateComposer();
+		poll();
+	} catch (e) {
+		toast(e.status === 401 ? 'رمز الجسر غلط. شغّل الجسر من الإعدادات' : e.status === 409 ? 'فيه مهمة شغالة الحين' : 'ما قدرت أرسل: ' + e.message);
+	}
+}
+
+async function poll() {
+	if (polling || !active) return;
+	polling = true;
+	while (active) {
+		try {
+			const data = await api('/poll?id=' + active.id + '&from=' + active.next);
+			const turn = turns[active.index];
+			if (data.events.length) {
+				turn.events = turn.events.concat(data.events);
+				active.next = data.next;
+				const el = $('turn-' + active.index);
+				const chat = $('chat');
+				const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+				if (el) renderTurn(el, turn, !data.done);
+				if (nearBottom) chat.scrollTop = chat.scrollHeight;
+			}
+			if (data.done) {
+				active = null;
+				save();
+				render();
+				updateComposer();
+				break;
+			}
+			save();
+		} catch (e) {
+			if (e.status === 404 || e.status === 401) {
+				const turn = turns[active.index];
+				turn.events.push({ type: 'bridge_error', message: 'انقطع الاتصال بالمهمة (الجسر انعاد تشغيله).' });
+				active = null;
+				save();
+				render();
+				updateComposer();
+				break;
+			}
+		}
+		await new Promise((r) => setTimeout(r, 700));
+	}
+	polling = false;
+}
+
+async function stop() {
+	try { await api('/stop', { method: 'POST' }); } catch (e) {}
+}
+
+function save() {
+	store.set('turns', turns.slice(-40));
+	store.set('active', active);
+}
+
+function toast(text) {
+	if (native) native.toast(text); else alert(text);
+}
+
+function autoGrow() {
+	const t = $('input');
+	t.style.height = 'auto';
+	t.style.height = Math.min(t.scrollHeight, 140) + 'px';
+}
+
+function openSheet() {
+	$('sheet').classList.add('open');
+	$('backdrop').classList.add('open');
+}
+function closeSheet() {
+	$('sheet').classList.remove('open');
+	$('backdrop').classList.remove('open');
+}
+
+function showOut(text) {
+	const out = $('adbOut');
+	out.style.display = 'block';
+	out.textContent = text;
+}
+
+// Called by the Android side.
+window.onBack = function () {
+	if ($('sheet').classList.contains('open')) { closeSheet(); return true; }
+	return false;
+};
+window.onNative = function (event) {
+	const messages = {
+		bridge_started: 'تم إرسال أمر التشغيل لـ Termux…',
+		bridge_failed: 'ما قدرت أشغّل Termux. تأكد إنك شغّلت أمر الإعداد',
+		no_termux: 'Termux مو مثبت',
+		permission_denied: 'لازم تسمح بصلاحية «تشغيل أوامر في Termux» من إعدادات التطبيق',
+	};
+	toast(messages[event] || event);
+	if (event === 'permission_denied' && native) native.openAppSettings();
+	if (event === 'bridge_started') {
+		let tries = 0;
+		const timer = setInterval(async () => {
+			await checkHealth();
+			if (connected || ++tries > 10) {
+				clearInterval(timer);
+				toast(connected ? 'الجسر شغال ✓' : 'الجسر ما اشتغل. افتح Termux وشغّل أمر الإعداد');
+			}
+		}, 1000);
+	}
+};
+
+// Wire up the UI.
+$('setupCmd').textContent = SETUP_CMD;
+$('model').value = model;
+$('token').value = token;
+$('send').onclick = send;
+$('input').addEventListener('input', autoGrow);
+$('newChat').onclick = () => {
+	if (active) return toast('أوقف المهمة الحالية أول');
+	turns = [];
+	save();
+	render();
+};
+$('openSettings').onclick = openSheet;
+$('backdrop').onclick = closeSheet;
+$('copySetup').onclick = () => native ? native.copy(SETUP_CMD) : navigator.clipboard.writeText(SETUP_CMD);
+$('openTermux').onclick = () => native && native.openTermux();
+$('devSettings').onclick = () => native && native.openDevSettings();
+$('startBridge').onclick = () => native ? native.startBridge(token) : toast('متاح داخل التطبيق فقط');
+$('model').onchange = () => { model = $('model').value.trim() || DEFAULT_MODEL; store.set('model', model); };
+$('token').onchange = () => { token = $('token').value.trim(); store.set('token', token); };
+$('adbConnect').onclick = async () => {
+	const port = $('adbPort').value.trim();
+	if (!port) return toast('اكتب المنفذ');
+	showOut('جاري الاتصال…');
+	try {
+		const data = await api('/adb', { method: 'POST', body: { port } });
+		showOut(data.output || (data.ok ? 'تم' : 'فشل'));
+	} catch (e) {
+		showOut('الجسر مو شغال: ' + e.message);
+	}
+};
+$('doctor').onclick = async () => {
+	showOut('جاري الفحص…');
+	try {
+		const data = await api('/doctor');
+		showOut(data.output);
+	} catch (e) {
+		showOut('الجسر مو شغال: ' + e.message);
+	}
+};
+
+render();
+updateComposer();
+checkHealth();
+setInterval(checkHealth, 4000);
+if (active) poll();
+</script>
+</body>
+</html>
