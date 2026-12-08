@@ -1,0 +1,44 @@
+name: Qatra game
+on:
+  push:
+    paths:
+      - 'qatra/**'
+      - '.github/workflows/qatra.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Bundle fonts (Google Fonts, OFL)
+        run: |
+          D=qatra/app/src/main/assets/game/fonts; mkdir -p $D
+          B=https://raw.githubusercontent.com/google/fonts/main/ofl
+          curl -fsSL -g "$B/arefruqaa/ArefRuqaa-Bold.ttf" -o $D/ArefRuqaa-Bold.ttf || echo "::warning::Aref Ruqaa not downloaded"
+          curl -fsSL -g "$B/baloobhaijaan2/BalooBhaijaan2%5Bwght%5D.ttf" -o $D/BalooBhaijaan2.ttf || echo "::warning::Baloo not downloaded"
+      - name: Upload key (from repo secrets)
+        env:
+          KS: ${{ secrets.QATRA_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > qatra/upload.jks; echo "signed with upload key"
+          else echo "::warning::No QATRA_KEYSTORE secret - release is debug-signed and Google Play will refuse it"; fi
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build APK + AAB
+        working-directory: qatra
+        env:
+          QATRA_KS_PASS: ${{ secrets.QATRA_KS_PASS }}
+        run: gradle :app:assembleRelease :app:bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qatra-apk
+          path: qatra/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qatra-aab-for-google-play
+          path: qatra/app/build/outputs/bundle/release/app-release.aab

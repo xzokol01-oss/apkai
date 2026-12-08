@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+def ks = rootProject.file('upload.jks')
+android {
+    namespace 'com.tyz.qatra'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.tyz.qatra'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        upload {
+            if (ks.exists()) {
+                storeFile ks
+                storePassword System.getenv('QATRA_KS_PASS')
+                keyAlias 'upload'
+                keyPassword System.getenv('QATRA_KS_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ks.exists() ? signingConfigs.upload : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

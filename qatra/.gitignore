@@ -1,0 +1,4 @@
+build/
+.gradle/
+upload.jks
+app/src/main/assets/game/fonts/
