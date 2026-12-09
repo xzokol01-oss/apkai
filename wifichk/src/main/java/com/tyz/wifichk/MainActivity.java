@@ -18,7 +18,7 @@ import android.net.wifi.ScanResult;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiNetworkSpecifier;
-import android.net.wifi.WifiNetworkSuggestion;
+import android.provider.Settings;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -94,8 +94,7 @@ public class MainActivity extends android.app.Activity {
     private List<TextView> statusLabels = new ArrayList<>();
 
     private ConnectivityManager.NetworkCallback activeCallback = null;
-    private List<WifiNetworkSuggestion> pendingSuggestions = new ArrayList<>();
-    private boolean suggestionFallback = false;
+    private TextView accessBanner;
     private volatile boolean running = false;
     private volatile boolean stopRequested = false;
     private long startTime = 0;
@@ -293,6 +292,25 @@ public class MainActivity extends android.app.Activity {
         pbLp.leftMargin = dp(16);
         pbLp.rightMargin = dp(16);
         page.addView(progressBar, pbLp);
+
+        // accessibility banner (API 29+ only)
+        if (Build.VERSION.SDK_INT >= 29) {
+            accessBanner = new TextView(this);
+            accessBanner.setText("⚠ فعّل خدمة الوصول لفحص تلقائي بدون توقف");
+            accessBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            accessBanner.setTextColor(YELLOW);
+            accessBanner.setGravity(Gravity.CENTER);
+            accessBanner.setPadding(dp(12), dp(8), dp(12), dp(8));
+            accessBanner.setClickable(true);
+            accessBanner.setOnClickListener(v -> {
+                Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                startActivity(intent);
+            });
+            LinearLayout.LayoutParams abLp = matchWrap();
+            abLp.topMargin = dp(4);
+            page.addView(accessBanner, abLp);
+            if (isAccessServiceOn()) accessBanner.setVisibility(View.GONE);
+        }
 
         // password list
         passwordScroll = new ScrollView(this);
@@ -673,79 +691,7 @@ public class MainActivity extends android.app.Activity {
     @SuppressWarnings("NewApi")
     private void tryModern(String ssid, String pass, PassCB cb) {
         if (Build.VERSION.SDK_INT < 29) return;
-
-        // If suggestion API was rejected before, use specifier fallback
-        if (suggestionFallback) {
-            trySpecifier(ssid, pass, cb);
-            return;
-        }
-
-        // Clean previous suggestions
-        if (!pendingSuggestions.isEmpty()) {
-            try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
-            pendingSuggestions.clear();
-        }
-
-        // Build suggestion — NO DIALOG, just a one-time notification
-        WifiNetworkSuggestion s = new WifiNetworkSuggestion.Builder()
-                .setSsid(ssid)
-                .setWpa2Passphrase(pass)
-                .build();
-        pendingSuggestions = new ArrayList<>();
-        pendingSuggestions.add(s);
-
-        int status = wifiManager.addNetworkSuggestions(pendingSuggestions);
-        if (status != WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
-            // App not allowed to suggest — fall back to specifier
-            pendingSuggestions.clear();
-            suggestionFallback = true;
-            trySpecifier(ssid, pass, cb);
-            return;
-        }
-
-        // Nudge system to try the suggestion
-        try { wifiManager.disconnect(); } catch (Exception e) {}
-        try { wifiManager.reconnect(); } catch (Exception e) {}
-
-        // Fast poll for connection — 300ms intervals, 2s max
-        final boolean[] done = {false};
-        final int[] count = {0};
-        final Runnable[] poll = new Runnable[1];
-        poll[0] = () -> {
-            if (done[0] || stopRequested) {
-                if (!done[0]) {
-                    done[0] = true;
-                    try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
-                    pendingSuggestions.clear();
-                    cb.onResult(false);
-                }
-                return;
-            }
-            count[0]++;
-            try {
-                android.net.wifi.WifiInfo info = wifiManager.getConnectionInfo();
-                if (info != null && info.getSSID() != null) {
-                    String cur = info.getSSID().replace("\"", "");
-                    if (cur.equals(ssid)) {
-                        done[0] = true;
-                        try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
-                        pendingSuggestions.clear();
-                        cb.onResult(true);
-                        return;
-                    }
-                }
-            } catch (Exception e) {}
-
-            if (count[0] >= 7) { // 7 * 300ms = 2.1s
-                done[0] = true;
-                try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
-                pendingSuggestions.clear();
-                cb.onResult(false);
-                return;
-            }
-            handler.postDelayed(poll[0], 300);
-        };
-        handler.postDelayed(poll[0], 300);
+        trySpecifier(ssid, pass, cb);
     }
 
     // Fallback: WifiNetworkSpecifier — shows dialog but reliable, faster timeout
@@ -829,14 +775,33 @@ public class MainActivity extends android.app.Activity {
     private LinearLayout.LayoutParams lp(int w, int h, float wt) { return new LinearLayout.LayoutParams(w, h, wt); }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (accessBanner != null) {
+            accessBanner.setVisibility(isAccessServiceOn() ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private boolean isAccessServiceOn() {
+        String id = getPackageName() + "/" + AutoConnectService.class.getName();
+        try {
+            String raw = Settings.Secure.getString(getContentResolver(),
+                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (raw != null) {
+                for (String s : raw.split(":")) {
+                    if (s.equalsIgnoreCase(id)) return true;
+                }
+            }
+        } catch (Exception e) {}
+        return false;
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         stopRequested = true;
         if (activeCallback != null) {
             try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception e) {}
-        }
-        if (!pendingSuggestions.isEmpty()) {
-            try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
         }
     }
 }
