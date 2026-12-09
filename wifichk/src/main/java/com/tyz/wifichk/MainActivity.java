@@ -17,6 +17,8 @@ import android.net.Uri;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
+import android.net.NetworkInfo;
+import android.net.wifi.SupplicantState;
 import android.net.wifi.WifiNetworkSpecifier;
 import android.provider.Settings;
 import android.os.Build;
@@ -681,7 +683,25 @@ public class MainActivity extends android.app.Activity {
         }
     }
 
-    // ─── WIFI TEST ─────────────────────────────────────────────
+    // ─── WIFI TEST ENGINE ──────────────────────────────────────
+    //
+    // Strategy: legacy API first (no dialog). If addNetwork returns -1,
+    // device blocks it → fall back to WifiNetworkSpecifier (shows dialog).
+    //
+    // Detection (legacy path):
+    //   1. Poll loop every 500ms, up to 7s
+    //   2. Check SupplicantState — DISCONNECTED after handshake = wrong password → early exit
+    //   3. Check ConnectivityManager.getNetworkInfo(WIFI).isConnected() — matches reference APK
+    //   4. Double-confirm with getConnectionInfo().getSSID() match
+    //   5. On correct: verified connected to target SSID → true
+    //   6. On timeout with no connection → false
+    //
+    // Improvements over reference APK:
+    //   - Supplicant state monitoring for fast wrong-password detection (~1-2s vs 5s+)
+    //   - Dual detection: isConnected() + SSID match (reference uses only isConnected)
+    //   - Pre-cleanup: removes existing config for target before adding new
+    //   - Polling instead of single-shot delay
+    //   - Proper cleanup: always removeNetwork + reconnect
 
     private interface PassCB { void onResult(boolean ok); }
     private interface LegacyCB { void onResult(Boolean ok); } // null = API blocked
@@ -689,10 +709,8 @@ public class MainActivity extends android.app.Activity {
 
     private void tryPassword(String ssid, String pass, PassCB cb) {
         if (!legacyBlocked) {
-            // Try legacy first on ALL versions — no dialog if device allows it
             tryLegacyQuiet(ssid, pass, result -> {
                 if (result != null) { cb.onResult(result); return; }
-                // Legacy API blocked on this device
                 legacyBlocked = true;
                 if (Build.VERSION.SDK_INT >= 29) {
                     handler.post(() -> {
@@ -713,25 +731,115 @@ public class MainActivity extends android.app.Activity {
 
     @SuppressWarnings("deprecation")
     private void tryLegacyQuiet(String ssid, String pass, LegacyCB cb) {
+        // --- pre-cleanup: remove any stale config for this SSID ---
+        try {
+            List<WifiConfiguration> existing = wifiManager.getConfiguredNetworks();
+            if (existing != null) {
+                String quoted = "\"" + ssid + "\"";
+                for (WifiConfiguration c : existing) {
+                    if (quoted.equals(c.SSID)) {
+                        wifiManager.removeNetwork(c.networkId);
+                    }
+                }
+            }
+        } catch (SecurityException ignored) {}
+
+        // --- build config ---
         WifiConfiguration cfg = new WifiConfiguration();
         cfg.SSID = "\"" + ssid + "\"";
         cfg.preSharedKey = "\"" + pass + "\"";
         cfg.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
+        cfg.allowedProtocols.set(WifiConfiguration.Protocol.RSN);
+        cfg.allowedProtocols.set(WifiConfiguration.Protocol.WPA);
+        cfg.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.CCMP);
+        cfg.allowedPairwiseCiphers.set(WifiConfiguration.PairwiseCipher.TKIP);
+        cfg.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.CCMP);
+        cfg.allowedGroupCiphers.set(WifiConfiguration.GroupCipher.TKIP);
+
         int id = wifiManager.addNetwork(cfg);
-        if (id == -1) { cb.onResult(null); return; } // API blocked → null
+        if (id == -1) { cb.onResult(null); return; } // API blocked
+
         wifiManager.disconnect();
         if (!wifiManager.enableNetwork(id, true)) {
             wifiManager.removeNetwork(id);
-            cb.onResult(null); return; // partially blocked
+            cb.onResult(null); return;
         }
-        handler.postDelayed(() -> {
-            android.net.wifi.WifiInfo info = wifiManager.getConnectionInfo();
-            boolean ok = info != null && info.getSSID() != null
-                    && info.getSSID().replace("\"", "").equals(ssid) && info.getNetworkId() != -1;
-            wifiManager.removeNetwork(id);
+        wifiManager.reconnect();
+
+        // --- polling loop: 500ms intervals, up to 14 polls (7s total) ---
+        final int MAX_POLLS = 14;
+        final int POLL_MS = 500;
+        final int netId = id;
+        final String targetSSID = ssid;
+
+        new Thread(() -> {
+            boolean connected = false;
+            boolean handshakeSeen = false;
+
+            for (int poll = 0; poll < MAX_POLLS; poll++) {
+                try { Thread.sleep(POLL_MS); } catch (InterruptedException e) { break; }
+                if (stopRequested) break;
+
+                // --- check 1: supplicant state for early wrong-password exit ---
+                try {
+                    android.net.wifi.WifiInfo wi = wifiManager.getConnectionInfo();
+                    if (wi != null) {
+                        SupplicantState ss = wi.getSupplicantState();
+                        if (ss == SupplicantState.FOUR_WAY_HANDSHAKE
+                                || ss == SupplicantState.GROUP_HANDSHAKE
+                                || ss == SupplicantState.ASSOCIATING
+                                || ss == SupplicantState.ASSOCIATED) {
+                            handshakeSeen = true;
+                        }
+                        // wrong password: supplicant disconnects after failed handshake
+                        if (handshakeSeen && (ss == SupplicantState.DISCONNECTED
+                                || ss == SupplicantState.INACTIVE)) {
+                            break; // wrong password — exit early
+                        }
+                    }
+                } catch (Exception ignored) {}
+
+                // --- check 2: ConnectivityManager isConnected (reference APK method) ---
+                try {
+                    @SuppressWarnings("deprecation")
+                    NetworkInfo ni = connManager.getNetworkInfo(ConnectivityManager.TYPE_WIFI);
+                    if (ni != null && ni.isConnected()) {
+                        // --- check 3: SSID match for extra reliability ---
+                        android.net.wifi.WifiInfo wi = wifiManager.getConnectionInfo();
+                        if (wi != null && wi.getSSID() != null) {
+                            String cur = wi.getSSID().replace("\"", "");
+                            if (cur.equals(targetSSID)) {
+                                connected = true;
+                                break;
+                            }
+                        }
+                        // isConnected but SSID doesn't match yet — keep polling
+                        // (might be transitioning between networks)
+                    }
+                } catch (Exception ignored) {}
+
+                // --- check 4: supplicant COMPLETED = authenticated ---
+                try {
+                    android.net.wifi.WifiInfo wi = wifiManager.getConnectionInfo();
+                    if (wi != null && wi.getSupplicantState() == SupplicantState.COMPLETED) {
+                        String cur = wi.getSSID() != null ? wi.getSSID().replace("\"", "") : "";
+                        if (cur.equals(targetSSID)) {
+                            // wait one more beat for isConnected to catch up
+                            try { Thread.sleep(500); } catch (InterruptedException ignored2) {}
+                            connected = true;
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            // --- cleanup ---
+            final boolean result = connected;
+            wifiManager.removeNetwork(netId);
             wifiManager.reconnect();
-            cb.onResult(ok);
-        }, 2000);
+
+            handler.post(() -> cb.onResult(result));
+        }).start();
     }
 
     @SuppressWarnings("NewApi")
@@ -771,7 +879,7 @@ public class MainActivity extends android.app.Activity {
                 try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception e) {}
                 activeCallback = null; cb.onResult(false);
             }
-        }, 3000);
+        }, 5000);
     }
 
     // ─── HELPERS ───────────────────────────────────────────────
@@ -796,23 +904,7 @@ public class MainActivity extends android.app.Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (accessBanner != null) {
-            accessBanner.setVisibility(isAccessServiceOn() ? View.GONE : View.VISIBLE);
-        }
-    }
-
-    private boolean isAccessServiceOn() {
-        String id = getPackageName() + "/" + AutoConnectService.class.getName();
-        try {
-            String raw = Settings.Secure.getString(getContentResolver(),
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            if (raw != null) {
-                for (String s : raw.split(":")) {
-                    if (s.equalsIgnoreCase(id)) return true;
-                }
-            }
-        } catch (Exception e) {}
-        return false;
+        // banner stays hidden until legacy is blocked and specifier fallback activates
     }
 
     @Override
