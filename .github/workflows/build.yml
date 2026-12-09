@@ -33,7 +33,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug :islamic:assembleDebug :vanta:assembleDebug :cammask:assembleDebug :phoneagent:assembleDebug
+      - run: gradle :app:assembleDebug :islamic:assembleDebug :vanta:assembleDebug :cammask:assembleDebug :phoneagent:assembleDebug :wifichk:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: noor-islamic-apk
@@ -54,3 +54,7 @@ jobs:
         with:
           name: phone-agent-apk
           path: phoneagent/build/outputs/apk/debug/phoneagent-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wifichk-apk
+          path: wifichk/build/outputs/apk/debug/wifichk-debug.apk
