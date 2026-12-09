@@ -147,8 +147,17 @@ public class MainActivity extends android.app.Activity {
             }
         } catch (Exception ignored) {}
 
-        setContentView(buildUI());
-        requestPerms();
+        try {
+            setContentView(buildUI());
+            requestPerms();
+        } catch (Exception e) {
+            TextView err = new TextView(this);
+            err.setText("Error: " + e.getMessage());
+            err.setTextColor(0xFFFF453A);
+            err.setPadding(40, 200, 40, 40);
+            err.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            setContentView(err);
+        }
     }
 
     private void requestPerms() {
@@ -200,6 +209,7 @@ public class MainActivity extends android.app.Activity {
 
     private LinearLayout buildScanPage() {
         LinearLayout page = vStack();
+        page.setBackgroundColor(BG);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(14));
@@ -237,6 +247,7 @@ public class MainActivity extends android.app.Activity {
 
     private LinearLayout buildEditorPage() {
         LinearLayout page = vStack();
+        page.setBackgroundColor(BG);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(10));
@@ -382,6 +393,7 @@ public class MainActivity extends android.app.Activity {
 
     private LinearLayout buildAttackPage() {
         LinearLayout page = vStack();
+        page.setBackgroundColor(BG);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(10));
