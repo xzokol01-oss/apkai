@@ -18,6 +18,7 @@ import android.net.wifi.ScanResult;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
 import android.net.wifi.WifiNetworkSpecifier;
+import android.net.wifi.WifiNetworkSuggestion;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -93,6 +94,8 @@ public class MainActivity extends android.app.Activity {
     private List<TextView> statusLabels = new ArrayList<>();
 
     private ConnectivityManager.NetworkCallback activeCallback = null;
+    private List<WifiNetworkSuggestion> pendingSuggestions = new ArrayList<>();
+    private boolean suggestionFallback = false;
     private volatile boolean running = false;
     private volatile boolean stopRequested = false;
     private long startTime = 0;
@@ -667,10 +670,90 @@ public class MainActivity extends android.app.Activity {
         else tryLegacy(ssid, pass, cb);
     }
 
+    @SuppressWarnings("NewApi")
     private void tryModern(String ssid, String pass, PassCB cb) {
         if (Build.VERSION.SDK_INT < 29) return;
+
+        // If suggestion API was rejected before, use specifier fallback
+        if (suggestionFallback) {
+            trySpecifier(ssid, pass, cb);
+            return;
+        }
+
+        // Clean previous suggestions
+        if (!pendingSuggestions.isEmpty()) {
+            try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
+            pendingSuggestions.clear();
+        }
+
+        // Build suggestion — NO DIALOG, just a one-time notification
+        WifiNetworkSuggestion s = new WifiNetworkSuggestion.Builder()
+                .setSsid(ssid)
+                .setWpa2Passphrase(pass)
+                .build();
+        pendingSuggestions = new ArrayList<>();
+        pendingSuggestions.add(s);
+
+        int status = wifiManager.addNetworkSuggestions(pendingSuggestions);
+        if (status != WifiManager.STATUS_NETWORK_SUGGESTIONS_SUCCESS) {
+            // App not allowed to suggest — fall back to specifier
+            pendingSuggestions.clear();
+            suggestionFallback = true;
+            trySpecifier(ssid, pass, cb);
+            return;
+        }
+
+        // Nudge system to try the suggestion
+        try { wifiManager.disconnect(); } catch (Exception e) {}
+        try { wifiManager.reconnect(); } catch (Exception e) {}
+
+        // Fast poll for connection — 300ms intervals, 2s max
+        final boolean[] done = {false};
+        final int[] count = {0};
+        final Runnable[] poll = new Runnable[1];
+        poll[0] = () -> {
+            if (done[0] || stopRequested) {
+                if (!done[0]) {
+                    done[0] = true;
+                    try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
+                    pendingSuggestions.clear();
+                    cb.onResult(false);
+                }
+                return;
+            }
+            count[0]++;
+            try {
+                android.net.wifi.WifiInfo info = wifiManager.getConnectionInfo();
+                if (info != null && info.getSSID() != null) {
+                    String cur = info.getSSID().replace("\"", "");
+                    if (cur.equals(ssid)) {
+                        done[0] = true;
+                        try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
+                        pendingSuggestions.clear();
+                        cb.onResult(true);
+                        return;
+                    }
+                }
+            } catch (Exception e) {}
+
+            if (count[0] >= 7) { // 7 * 300ms = 2.1s
+                done[0] = true;
+                try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
+                pendingSuggestions.clear();
+                cb.onResult(false);
+                return;
+            }
+            handler.postDelayed(poll[0], 300);
+        };
+        handler.postDelayed(poll[0], 300);
+    }
+
+    // Fallback: WifiNetworkSpecifier — shows dialog but reliable, faster timeout
+    @SuppressWarnings("NewApi")
+    private void trySpecifier(String ssid, String pass, PassCB cb) {
+        if (Build.VERSION.SDK_INT < 29) return;
         if (activeCallback != null) {
-            try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception ignored) {}
+            try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception e) {}
             activeCallback = null;
         }
 
@@ -684,12 +767,12 @@ public class MainActivity extends android.app.Activity {
         activeCallback = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network n) {
                 if (done[0]) return; done[0] = true;
-                try { connManager.unregisterNetworkCallback(this); } catch (Exception ignored) {}
+                try { connManager.unregisterNetworkCallback(this); } catch (Exception e) {}
                 activeCallback = null; cb.onResult(true);
             }
             @Override public void onUnavailable() {
                 if (done[0]) return; done[0] = true;
-                try { connManager.unregisterNetworkCallback(this); } catch (Exception ignored) {}
+                try { connManager.unregisterNetworkCallback(this); } catch (Exception e) {}
                 activeCallback = null; cb.onResult(false);
             }
         };
@@ -700,10 +783,10 @@ public class MainActivity extends android.app.Activity {
         handler.postDelayed(() -> {
             if (!done[0]) {
                 done[0] = true;
-                try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception ignored) {}
+                try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception e) {}
                 activeCallback = null; cb.onResult(false);
             }
-        }, 10000);
+        }, 3000); // 3s instead of 10s
     }
 
     @SuppressWarnings("deprecation")
@@ -723,7 +806,7 @@ public class MainActivity extends android.app.Activity {
             wifiManager.removeNetwork(id);
             wifiManager.reconnect();
             cb.onResult(ok);
-        }, 4000);
+        }, 2000);
     }
 
     // ─── HELPERS ───────────────────────────────────────────────
@@ -750,7 +833,10 @@ public class MainActivity extends android.app.Activity {
         super.onDestroy();
         stopRequested = true;
         if (activeCallback != null) {
-            try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception ignored) {}
+            try { connManager.unregisterNetworkCallback(activeCallback); } catch (Exception e) {}
+        }
+        if (!pendingSuggestions.isEmpty()) {
+            try { wifiManager.removeNetworkSuggestions(pendingSuggestions); } catch (Exception e) {}
         }
     }
 }
