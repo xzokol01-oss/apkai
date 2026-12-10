@@ -184,30 +184,17 @@ public class MainActivity extends android.app.Activity {
         LinearLayout root = vStack();
         root.setBackgroundColor(BG);
 
-        // ── DEBUG BANNER ──
-        TextView dbg = new TextView(this);
-        dbg.setText("idk677 LOADED OK");
-        dbg.setTextColor(0xFFFFFFFF);
-        dbg.setBackgroundColor(0xFFFF0000);
-        dbg.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        dbg.setGravity(Gravity.CENTER);
-        dbg.setPadding(0, dp(50), 0, dp(12));
-        root.addView(dbg, matchWrap());
-
         scanPage = buildScanPage();
         editorPage = buildEditorPage();
         attackPage = buildAttackPage();
 
-        FrameLayout content = new FrameLayout(this);
-        content.addView(scanPage, frameFill());
-        content.addView(editorPage, frameFill());
-        content.addView(attackPage, frameFill());
+        root.addView(scanPage, new LinearLayout.LayoutParams(match(), 0, 1f));
+        root.addView(editorPage, new LinearLayout.LayoutParams(match(), 0, 1f));
+        root.addView(attackPage, new LinearLayout.LayoutParams(match(), 0, 1f));
 
         editorPage.setVisibility(View.GONE);
         attackPage.setVisibility(View.GONE);
 
-        root.addView(content, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(buildBottomNav(), matchWrap());
 
         return root;
