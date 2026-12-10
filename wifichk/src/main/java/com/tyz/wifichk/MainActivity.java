@@ -39,6 +39,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -181,11 +182,25 @@ public class MainActivity extends android.app.Activity {
     // ═══════════════════════════════════════════════════════════
 
     private View buildUI() {
-        // minimal test — just the scan page, nothing else
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+
         scanPage = buildScanPage();
         editorPage = buildEditorPage();
         attackPage = buildAttackPage();
-        return scanPage;
+
+        root.addView(scanPage, frameFill());
+        root.addView(editorPage, frameFill());
+        root.addView(attackPage, frameFill());
+        editorPage.setVisibility(View.GONE);
+        attackPage.setVisibility(View.GONE);
+
+        LinearLayout nav = buildBottomNav();
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(match(), wrap());
+        navLp.gravity = Gravity.BOTTOM;
+        root.addView(nav, navLp);
+
+        return root;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -195,6 +210,12 @@ public class MainActivity extends android.app.Activity {
     private LinearLayout buildScanPage() {
         LinearLayout page = vStack();
         page.setBackgroundColor(BG);
+
+        RelativeLayout rel = new RelativeLayout(this);
+
+        LinearLayout topArea = vStack();
+        int topId = View.generateViewId();
+        topArea.setId(topId);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(14));
@@ -208,21 +229,29 @@ public class MainActivity extends android.app.Activity {
         refreshBtn.setOnClickListener(v -> startScan());
         hdr.addView(refreshBtn);
 
-        page.addView(hdr, matchWrap());
+        topArea.addView(hdr, matchWrap());
 
         scanStatus = label("جاري البحث...", 12, TXT_DIM, false);
         scanStatus.setPadding(dp(20), 0, dp(20), dp(6));
-        page.addView(scanStatus, matchWrap());
+        topArea.addView(scanStatus, matchWrap());
+        topArea.addView(divider(), matchWrap());
 
-        page.addView(divider(), matchWrap());
+        RelativeLayout.LayoutParams topLp = new RelativeLayout.LayoutParams(match(), wrap());
+        topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        rel.addView(topArea, topLp);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setClipToPadding(false);
         networkListLayout = vStack();
         networkListLayout.setPadding(dp(12), dp(8), dp(12), dp(80));
         scroll.addView(networkListLayout);
-        page.addView(scroll, new LinearLayout.LayoutParams(match(), 0, 1f));
 
+        RelativeLayout.LayoutParams scrollLp = new RelativeLayout.LayoutParams(match(), 0);
+        scrollLp.addRule(RelativeLayout.BELOW, topId);
+        scrollLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        rel.addView(scroll, scrollLp);
+
+        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
         return page;
     }
 
@@ -233,6 +262,13 @@ public class MainActivity extends android.app.Activity {
     private LinearLayout buildEditorPage() {
         LinearLayout page = vStack();
         page.setBackgroundColor(BG);
+
+        RelativeLayout rel = new RelativeLayout(this);
+
+        // top: header + line count + divider
+        LinearLayout topArea = vStack();
+        int topId = View.generateViewId();
+        topArea.setId(topId);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(10));
@@ -259,41 +295,22 @@ public class MainActivity extends android.app.Activity {
         btns.addView(clearBtn, cbLp);
 
         hdr.addView(btns);
-        page.addView(hdr, matchWrap());
+        topArea.addView(hdr, matchWrap());
 
         lineCountLabel = label("0 سطر", 12, TXT_DIM, true);
         lineCountLabel.setPadding(dp(20), 0, dp(20), dp(6));
         lineCountLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        page.addView(lineCountLabel, matchWrap());
+        topArea.addView(lineCountLabel, matchWrap());
+        topArea.addView(divider(), matchWrap());
 
-        page.addView(divider(), matchWrap());
+        RelativeLayout.LayoutParams topLp = new RelativeLayout.LayoutParams(match(), wrap());
+        topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        rel.addView(topArea, topLp);
 
-        editorField = new EditText(this);
-        editorField.setBackgroundColor(0x00000000);
-        editorField.setTextColor(TXT);
-        editorField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        editorField.setTypeface(Typeface.MONOSPACE);
-        editorField.setHint("اكتب كل كلمة مرور في سطر...\n\nأو اضغط \"ملف\" لتحميل قائمة\nأو \"لصق\" للصق من الحافظة");
-        editorField.setHintTextColor(TXT_DARK);
-        editorField.setGravity(Gravity.TOP | Gravity.RIGHT);
-        editorField.setPadding(dp(16), dp(12), dp(16), dp(12));
-        editorField.setMinLines(10);
-        editorField.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
-                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        editorField.setVerticalScrollBarEnabled(true);
-        editorField.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            public void afterTextChanged(Editable e) { updateLineCount(); }
-        });
-
-        ScrollView edScroll = new ScrollView(this);
-        edScroll.addView(editorField, new ScrollView.LayoutParams(match(), wrap()));
-        page.addView(edScroll, new LinearLayout.LayoutParams(match(), 0, 1f));
-
-        // bottom action bar
+        // bottom: action bar
         LinearLayout actionBar = hStack();
+        int botId = View.generateViewId();
+        actionBar.setId(botId);
         actionBar.setBackgroundColor(SURFACE);
         actionBar.setPadding(dp(16), dp(10), dp(16), dp(10));
         actionBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -321,7 +338,40 @@ public class MainActivity extends android.app.Activity {
         });
         actionBar.addView(goBtn);
 
-        page.addView(actionBar, matchWrap());
+        RelativeLayout.LayoutParams botLp = new RelativeLayout.LayoutParams(match(), wrap());
+        botLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        rel.addView(actionBar, botLp);
+
+        // middle: editor scroll — fills between top and bottom
+        editorField = new EditText(this);
+        editorField.setBackgroundColor(0x00000000);
+        editorField.setTextColor(TXT);
+        editorField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        editorField.setTypeface(Typeface.MONOSPACE);
+        editorField.setHint("اكتب كل كلمة مرور في سطر...\n\nأو اضغط \"ملف\" لتحميل قائمة\nأو \"لصق\" للصق من الحافظة");
+        editorField.setHintTextColor(TXT_DARK);
+        editorField.setGravity(Gravity.TOP | Gravity.RIGHT);
+        editorField.setPadding(dp(16), dp(12), dp(16), dp(12));
+        editorField.setMinLines(10);
+        editorField.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        editorField.setVerticalScrollBarEnabled(true);
+        editorField.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            public void afterTextChanged(Editable e) { updateLineCount(); }
+        });
+
+        ScrollView edScroll = new ScrollView(this);
+        edScroll.addView(editorField, new ScrollView.LayoutParams(match(), wrap()));
+
+        RelativeLayout.LayoutParams midLp = new RelativeLayout.LayoutParams(match(), 0);
+        midLp.addRule(RelativeLayout.BELOW, topId);
+        midLp.addRule(RelativeLayout.ABOVE, botId);
+        rel.addView(edScroll, midLp);
+
+        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
         return page;
     }
 
@@ -380,6 +430,13 @@ public class MainActivity extends android.app.Activity {
         LinearLayout page = vStack();
         page.setBackgroundColor(BG);
 
+        RelativeLayout rel = new RelativeLayout(this);
+
+        // top area: everything above the password scroll
+        LinearLayout topArea = vStack();
+        int topId = View.generateViewId();
+        topArea.setId(topId);
+
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(10));
         hdr.setGravity(Gravity.CENTER_VERTICAL);
@@ -394,7 +451,7 @@ public class MainActivity extends android.app.Activity {
         startBtnLabel.setOnClickListener(v -> onStartStop());
         hdr.addView(startBtnLabel);
 
-        page.addView(hdr, matchWrap());
+        topArea.addView(hdr, matchWrap());
 
         // target card
         LinearLayout targetCard = hStack();
@@ -403,7 +460,7 @@ public class MainActivity extends android.app.Activity {
         targetCard.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams tcLp = matchWrap();
         tcLp.leftMargin = dp(16); tcLp.rightMargin = dp(16);
-        page.addView(targetCard, tcLp);
+        topArea.addView(targetCard, tcLp);
 
         TextView wifiIcon = label("((.))", 13, ACCENT, true);
         wifiIcon.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
@@ -448,7 +505,7 @@ public class MainActivity extends android.app.Activity {
         speedLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         speedRow.addView(speedLabel);
 
-        page.addView(speedRow, matchWrap());
+        topArea.addView(speedRow, matchWrap());
 
         // stats
         LinearLayout statRow = hStack();
@@ -471,14 +528,14 @@ public class MainActivity extends android.app.Activity {
         progressText.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         statRow.addView(progressText);
 
-        page.addView(statRow, matchWrap());
+        topArea.addView(statRow, matchWrap());
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setProgress(0);
-        LinearLayout.LayoutParams pbLp = matchWrap();
-        pbLp.height = dp(2); pbLp.leftMargin = dp(16); pbLp.rightMargin = dp(16); pbLp.topMargin = dp(4);
-        page.addView(progressBar, pbLp);
+        LinearLayout.LayoutParams pbLp2 = matchWrap();
+        pbLp2.height = dp(2); pbLp2.leftMargin = dp(16); pbLp2.rightMargin = dp(16); pbLp2.topMargin = dp(4);
+        topArea.addView(progressBar, pbLp2);
 
         // result banner
         LinearLayout bannerWrap = vStack();
@@ -508,17 +565,26 @@ public class MainActivity extends android.app.Activity {
 
         bannerWrap.addView(bannerCard, matchWrap());
         resultBanner = bannerWrap;
-        page.addView(resultBanner, matchWrap());
+        topArea.addView(resultBanner, matchWrap());
         resultBanner.setVisibility(View.GONE);
 
-        // password list
+        RelativeLayout.LayoutParams topLp = new RelativeLayout.LayoutParams(match(), wrap());
+        topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+        rel.addView(topArea, topLp);
+
+        // password scroll: fills remaining space below top area
         passwordScroll = new ScrollView(this);
         passwordScroll.setClipToPadding(false);
         passwordListLayout = vStack();
-        passwordListLayout.setPadding(dp(4), dp(4), dp(4), dp(16));
+        passwordListLayout.setPadding(dp(4), dp(4), dp(4), dp(80));
         passwordScroll.addView(passwordListLayout);
-        page.addView(passwordScroll, new LinearLayout.LayoutParams(match(), 0, 1f));
 
+        RelativeLayout.LayoutParams scrollLp = new RelativeLayout.LayoutParams(match(), 0);
+        scrollLp.addRule(RelativeLayout.BELOW, topId);
+        scrollLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        rel.addView(passwordScroll, scrollLp);
+
+        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
         return page;
     }
 
