@@ -221,6 +221,19 @@ public class MainActivity extends android.app.Activity {
         networkListLayout.setPadding(dp(12), dp(8), dp(12), dp(20));
         page.addView(networkListLayout, matchWrap());
 
+        // DEBUG: static test cards — do these show?
+        for (int i = 1; i <= 5; i++) {
+            TextView test = new TextView(this);
+            test.setText("TEST CARD " + i);
+            test.setTextColor(0xFFFFFFFF);
+            test.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            test.setBackgroundColor(0xFFFF0000);
+            test.setPadding(dp(20), dp(15), dp(20), dp(15));
+            LinearLayout.LayoutParams tlp = matchWrap();
+            tlp.bottomMargin = dp(8);
+            networkListLayout.addView(test, tlp);
+        }
+
         return page;
     }
 
