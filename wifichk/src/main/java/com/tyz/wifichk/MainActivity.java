@@ -83,10 +83,11 @@ public class MainActivity extends android.app.Activity {
     private int currentTab = TAB_SCAN;
 
     // pages
-    private LinearLayout scanPage, editorPage, attackPage;
+    private View scanPage, editorPage, attackPage;
 
-    // scan
-    private LinearLayout networkListLayout;
+    // scan — cards go directly into scanContent
+    private LinearLayout scanContent;
+    private int networkCardStartIndex;
     private TextView scanStatus;
 
     // editor
@@ -178,24 +179,55 @@ public class MainActivity extends android.app.Activity {
     }
 
     // ═══════════════════════════════════════════════════════════
-    //  ROOT UI
+    //  ROOT UI — RelativeLayout: pages fill above, nav at bottom
     // ═══════════════════════════════════════════════════════════
 
     private View buildUI() {
+        RelativeLayout root = new RelativeLayout(this);
+        root.setBackgroundColor(BG);
+
+        // build all pages first
         scanPage = buildScanPage();
         editorPage = buildEditorPage();
         attackPage = buildAttackPage();
-        return scanPage;
+
+        // bottom nav
+        LinearLayout nav = buildBottomNav();
+        int navId = View.generateViewId();
+        nav.setId(navId);
+        RelativeLayout.LayoutParams navLp = new RelativeLayout.LayoutParams(match(), wrap());
+        navLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        root.addView(nav, navLp);
+
+        // pages container above nav
+        FrameLayout pages = new FrameLayout(this);
+        pages.addView(scanPage, frameFill());
+        pages.addView(editorPage, frameFill());
+        pages.addView(attackPage, frameFill());
+
+        RelativeLayout.LayoutParams pagesLp = new RelativeLayout.LayoutParams(match(), match());
+        pagesLp.addRule(RelativeLayout.ABOVE, navId);
+        root.addView(pages, pagesLp);
+
+        // initial visibility
+        editorPage.setVisibility(View.GONE);
+        attackPage.setVisibility(View.GONE);
+
+        return root;
     }
 
     // ═══════════════════════════════════════════════════════════
-    //  SCAN PAGE
+    //  SCAN PAGE — ScrollView > LinearLayout, cards added directly
     // ═══════════════════════════════════════════════════════════
 
-    private LinearLayout buildScanPage() {
-        LinearLayout page = vStack();
-        page.setBackgroundColor(BG);
+    private View buildScanPage() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        scroll.setFillViewport(true);
 
+        scanContent = vStack();
+
+        // header
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(14));
         hdr.setGravity(Gravity.CENTER_VERTICAL);
@@ -208,42 +240,34 @@ public class MainActivity extends android.app.Activity {
         refreshBtn.setOnClickListener(v -> startScan());
         hdr.addView(refreshBtn);
 
-        page.addView(hdr, matchWrap());
+        scanContent.addView(hdr, matchWrap());
 
+        // status
         scanStatus = label("جاري البحث...", 12, TXT_DIM, false);
         scanStatus.setPadding(dp(20), 0, dp(20), dp(6));
-        page.addView(scanStatus, matchWrap());
+        scanContent.addView(scanStatus, matchWrap());
 
-        // DEBUG: skip divider, add cards DIRECTLY to page
-        for (int i = 1; i <= 5; i++) {
-            TextView test = new TextView(this);
-            test.setText("DIRECT ON PAGE " + i);
-            test.setTextColor(0xFFFFFFFF);
-            test.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-            test.setBackgroundColor(i % 2 == 0 ? 0xFFFF0000 : 0xFF00FF00);
-            test.setPadding(dp(20), dp(20), dp(20), dp(20));
-            LinearLayout.LayoutParams tlp = matchWrap();
-            tlp.bottomMargin = dp(8);
-            tlp.leftMargin = dp(12);
-            tlp.rightMargin = dp(12);
-            page.addView(test, tlp);
-        }
+        // divider
+        View div = new View(this);
+        div.setBackgroundColor(DIVIDER);
+        LinearLayout.LayoutParams divLp = matchWrap();
+        divLp.height = dp(1);
+        scanContent.addView(div, divLp);
 
-        // networkListLayout still needed to avoid NPE in showNetworks
-        networkListLayout = vStack();
+        // mark where network cards start — everything after this index is a card
+        networkCardStartIndex = scanContent.getChildCount();
 
-        return page;
+        scroll.addView(scanContent, new ScrollView.LayoutParams(match(), wrap()));
+        return scroll;
     }
 
     // ═══════════════════════════════════════════════════════════
     //  EDITOR PAGE
     // ═══════════════════════════════════════════════════════════
 
-    private LinearLayout buildEditorPage() {
-        LinearLayout page = vStack();
-        page.setBackgroundColor(BG);
-
+    private View buildEditorPage() {
         RelativeLayout rel = new RelativeLayout(this);
+        rel.setBackgroundColor(BG);
 
         // top: header + line count + divider
         LinearLayout topArea = vStack();
@@ -281,7 +305,11 @@ public class MainActivity extends android.app.Activity {
         lineCountLabel.setPadding(dp(20), 0, dp(20), dp(6));
         lineCountLabel.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         topArea.addView(lineCountLabel, matchWrap());
-        topArea.addView(divider(), matchWrap());
+
+        View div = new View(this);
+        div.setBackgroundColor(DIVIDER);
+        LinearLayout.LayoutParams divLp = matchWrap(); divLp.height = dp(1);
+        topArea.addView(div, divLp);
 
         RelativeLayout.LayoutParams topLp = new RelativeLayout.LayoutParams(match(), wrap());
         topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
@@ -322,7 +350,7 @@ public class MainActivity extends android.app.Activity {
         botLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
         rel.addView(actionBar, botLp);
 
-        // middle: editor scroll — fills between top and bottom
+        // middle: editor scroll
         editorField = new EditText(this);
         editorField.setBackgroundColor(0x00000000);
         editorField.setTextColor(TXT);
@@ -351,8 +379,7 @@ public class MainActivity extends android.app.Activity {
         midLp.addRule(RelativeLayout.ABOVE, botId);
         rel.addView(edScroll, midLp);
 
-        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
-        return page;
+        return rel;
     }
 
     private void updateLineCount() {
@@ -406,13 +433,11 @@ public class MainActivity extends android.app.Activity {
     //  ATTACK PAGE
     // ═══════════════════════════════════════════════════════════
 
-    private LinearLayout buildAttackPage() {
-        LinearLayout page = vStack();
-        page.setBackgroundColor(BG);
-
+    private View buildAttackPage() {
         RelativeLayout rel = new RelativeLayout(this);
+        rel.setBackgroundColor(BG);
 
-        // top area: everything above the password scroll
+        // top area
         LinearLayout topArea = vStack();
         int topId = View.generateViewId();
         topArea.setId(topId);
@@ -552,7 +577,7 @@ public class MainActivity extends android.app.Activity {
         topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
         rel.addView(topArea, topLp);
 
-        // password scroll: fills remaining space below top area
+        // password scroll
         passwordScroll = new ScrollView(this);
         passwordScroll.setClipToPadding(false);
         passwordListLayout = vStack();
@@ -564,8 +589,7 @@ public class MainActivity extends android.app.Activity {
         scrollLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
         rel.addView(passwordScroll, scrollLp);
 
-        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
-        return page;
+        return rel;
     }
 
     private void rebuildSpeedRow(LinearLayout speedRow) {
@@ -912,7 +936,7 @@ public class MainActivity extends android.app.Activity {
     }
 
     // ═══════════════════════════════════════════════════════════
-    //  SCAN
+    //  SCAN — cards go directly into scanContent
     // ═══════════════════════════════════════════════════════════
 
     private void startScan() {
@@ -926,7 +950,7 @@ public class MainActivity extends android.app.Activity {
         registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent i) {
                 try { unregisterReceiver(this); } catch (Exception ignored) {}
-                showNetworks();
+                runOnUiThread(() -> showNetworks());
             }
         }, new IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION));
         if (!wifiManager.startScan()) handler.postDelayed(this::showNetworks, 500);
@@ -947,7 +971,11 @@ public class MainActivity extends android.app.Activity {
 
         scanStatus.setText(filtered.size() + " شبكة");
         scanStatus.setTextColor(TXT_DIM);
-        networkListLayout.removeAllViews();
+
+        // remove old network cards from scanContent (everything after the fixed header items)
+        while (scanContent.getChildCount() > networkCardStartIndex) {
+            scanContent.removeViewAt(scanContent.getChildCount() - 1);
+        }
 
         for (ScanResult r : filtered) {
             LinearLayout card = hStack();
@@ -986,8 +1014,11 @@ public class MainActivity extends android.app.Activity {
                 Toast.makeText(this, sr.SSID, Toast.LENGTH_SHORT).show();
             });
 
-            LinearLayout.LayoutParams cLp = matchWrap(); cLp.bottomMargin = dp(6);
-            networkListLayout.addView(card, cLp);
+            LinearLayout.LayoutParams cLp = matchWrap();
+            cLp.bottomMargin = dp(6);
+            cLp.leftMargin = dp(12);
+            cLp.rightMargin = dp(12);
+            scanContent.addView(card, cLp);
         }
     }
 
@@ -1043,7 +1074,11 @@ public class MainActivity extends android.app.Activity {
 
     private LinearLayout buildBottomNav() {
         LinearLayout wrapper = vStack();
-        wrapper.addView(divider(), matchWrap());
+        View div = new View(this);
+        div.setBackgroundColor(DIVIDER);
+        LinearLayout.LayoutParams divLp = matchWrap(); divLp.height = dp(1);
+        wrapper.addView(div, divLp);
+
         LinearLayout nav = hStack();
         nav.setBackgroundColor(SURFACE);
         nav.setGravity(Gravity.CENTER);
@@ -1114,7 +1149,6 @@ public class MainActivity extends android.app.Activity {
     private TextView chipBtn(String t, int tc, int bg) { TextView b = label(t, 12, tc, true); b.setPadding(dp(14), dp(6), dp(14), dp(6)); b.setBackground(pill(bg, dp(12))); b.setGravity(Gravity.CENTER); return b; }
     private LinearLayout vStack() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private LinearLayout hStack() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
-    private View divider() { View v = new View(this); v.setBackgroundColor(DIVIDER); v.setMinimumHeight(dp(1)); return v; }
     private GradientDrawable roundRect(int c, int r) { GradientDrawable d = new GradientDrawable(); d.setShape(GradientDrawable.RECTANGLE); d.setColor(c); d.setCornerRadius(r); return d; }
     private GradientDrawable pill(int c, int r) { return roundRect(c, r); }
     private int dp(int v) { return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
