@@ -214,25 +214,23 @@ public class MainActivity extends android.app.Activity {
         scanStatus.setPadding(dp(20), 0, dp(20), dp(6));
         page.addView(scanStatus, matchWrap());
 
-        page.addView(divider(), matchWrap());
-
-        // DEBUG: no ScrollView, cards directly in page
-        networkListLayout = vStack();
-        networkListLayout.setPadding(dp(12), dp(8), dp(12), dp(20));
-        page.addView(networkListLayout, matchWrap());
-
-        // DEBUG: static test cards — do these show?
+        // DEBUG: skip divider, add cards DIRECTLY to page
         for (int i = 1; i <= 5; i++) {
             TextView test = new TextView(this);
-            test.setText("TEST CARD " + i);
+            test.setText("DIRECT ON PAGE " + i);
             test.setTextColor(0xFFFFFFFF);
-            test.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-            test.setBackgroundColor(0xFFFF0000);
-            test.setPadding(dp(20), dp(15), dp(20), dp(15));
+            test.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+            test.setBackgroundColor(i % 2 == 0 ? 0xFFFF0000 : 0xFF00FF00);
+            test.setPadding(dp(20), dp(20), dp(20), dp(20));
             LinearLayout.LayoutParams tlp = matchWrap();
             tlp.bottomMargin = dp(8);
-            networkListLayout.addView(test, tlp);
+            tlp.leftMargin = dp(12);
+            tlp.rightMargin = dp(12);
+            page.addView(test, tlp);
         }
+
+        // networkListLayout still needed to avoid NPE in showNetworks
+        networkListLayout = vStack();
 
         return page;
     }
