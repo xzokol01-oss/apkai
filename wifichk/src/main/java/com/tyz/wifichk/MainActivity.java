@@ -182,25 +182,10 @@ public class MainActivity extends android.app.Activity {
     // ═══════════════════════════════════════════════════════════
 
     private View buildUI() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
-
         scanPage = buildScanPage();
         editorPage = buildEditorPage();
         attackPage = buildAttackPage();
-
-        root.addView(scanPage, frameFill());
-        root.addView(editorPage, frameFill());
-        root.addView(attackPage, frameFill());
-        editorPage.setVisibility(View.GONE);
-        attackPage.setVisibility(View.GONE);
-
-        LinearLayout nav = buildBottomNav();
-        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(match(), wrap());
-        navLp.gravity = Gravity.BOTTOM;
-        root.addView(nav, navLp);
-
-        return root;
+        return scanPage;
     }
 
     // ═══════════════════════════════════════════════════════════
@@ -210,12 +195,6 @@ public class MainActivity extends android.app.Activity {
     private LinearLayout buildScanPage() {
         LinearLayout page = vStack();
         page.setBackgroundColor(BG);
-
-        RelativeLayout rel = new RelativeLayout(this);
-
-        LinearLayout topArea = vStack();
-        int topId = View.generateViewId();
-        topArea.setId(topId);
 
         LinearLayout hdr = hStack();
         hdr.setPadding(dp(20), dp(48), dp(20), dp(14));
@@ -229,29 +208,19 @@ public class MainActivity extends android.app.Activity {
         refreshBtn.setOnClickListener(v -> startScan());
         hdr.addView(refreshBtn);
 
-        topArea.addView(hdr, matchWrap());
+        page.addView(hdr, matchWrap());
 
         scanStatus = label("جاري البحث...", 12, TXT_DIM, false);
         scanStatus.setPadding(dp(20), 0, dp(20), dp(6));
-        topArea.addView(scanStatus, matchWrap());
-        topArea.addView(divider(), matchWrap());
+        page.addView(scanStatus, matchWrap());
 
-        RelativeLayout.LayoutParams topLp = new RelativeLayout.LayoutParams(match(), wrap());
-        topLp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-        rel.addView(topArea, topLp);
+        page.addView(divider(), matchWrap());
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setClipToPadding(false);
+        // DEBUG: no ScrollView, cards directly in page
         networkListLayout = vStack();
-        networkListLayout.setPadding(dp(12), dp(8), dp(12), dp(80));
-        scroll.addView(networkListLayout);
+        networkListLayout.setPadding(dp(12), dp(8), dp(12), dp(20));
+        page.addView(networkListLayout, matchWrap());
 
-        RelativeLayout.LayoutParams scrollLp = new RelativeLayout.LayoutParams(match(), 0);
-        scrollLp.addRule(RelativeLayout.BELOW, topId);
-        scrollLp.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        rel.addView(scroll, scrollLp);
-
-        page.addView(rel, new LinearLayout.LayoutParams(match(), match()));
         return page;
     }
 
