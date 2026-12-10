@@ -181,23 +181,11 @@ public class MainActivity extends android.app.Activity {
     // ═══════════════════════════════════════════════════════════
 
     private View buildUI() {
-        LinearLayout root = vStack();
-        root.setBackgroundColor(BG);
-
+        // minimal test — just the scan page, nothing else
         scanPage = buildScanPage();
         editorPage = buildEditorPage();
         attackPage = buildAttackPage();
-
-        root.addView(scanPage, new LinearLayout.LayoutParams(match(), 0, 1f));
-        root.addView(editorPage, new LinearLayout.LayoutParams(match(), 0, 1f));
-        root.addView(attackPage, new LinearLayout.LayoutParams(match(), 0, 1f));
-
-        editorPage.setVisibility(View.GONE);
-        attackPage.setVisibility(View.GONE);
-
-        root.addView(buildBottomNav(), matchWrap());
-
-        return root;
+        return scanPage;
     }
 
     // ═══════════════════════════════════════════════════════════
