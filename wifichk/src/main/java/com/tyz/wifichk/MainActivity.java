@@ -687,7 +687,17 @@ public class MainActivity extends android.app.Activity {
                 if (idx < statusLabels.size()) {
                     if (success) {
                         statusLabels.get(idx).setText("✔");
-                        statusLabels.get(idx).setTextColor(GREEN);
+                        statusLabels.get(idx).setTextColor(0xFFFFFFFF);
+                        // highlight entire row green
+                        if (idx < passwordRows.size()) {
+                            passwordRows.get(idx).setBackground(roundRect(GREEN, dp(8)));
+                            // make all text in row white
+                            ViewGroup row = (ViewGroup) passwordRows.get(idx);
+                            for (int c = 0; c < row.getChildCount(); c++) {
+                                View child = row.getChildAt(c);
+                                if (child instanceof TextView) ((TextView) child).setTextColor(0xFFFFFFFF);
+                            }
+                        }
                     } else {
                         statusLabels.get(idx).setText("✕");
                         statusLabels.get(idx).setTextColor(0xFF48484A);
