@@ -687,7 +687,17 @@ public class MainActivity extends android.app.Activity {
                 if (idx < statusLabels.size()) {
                     if (success) {
                         statusLabels.get(idx).setText("✔");
-                        statusLabels.get(idx).setTextColor(GREEN);
+                        statusLabels.get(idx).setTextColor(0xFFFFFFFF);
+                        // highlight entire row green
+                        if (idx < passwordRows.size()) {
+                            passwordRows.get(idx).setBackground(roundRect(GREEN, dp(8)));
+                            // make all text in row white
+                            ViewGroup row = (ViewGroup) passwordRows.get(idx);
+                            for (int c = 0; c < row.getChildCount(); c++) {
+                                View child = row.getChildAt(c);
+                                if (child instanceof TextView) ((TextView) child).setTextColor(0xFFFFFFFF);
+                            }
+                        }
                     } else {
                         statusLabels.get(idx).setText("✕");
                         statusLabels.get(idx).setTextColor(0xFF48484A);
@@ -708,18 +718,20 @@ public class MainActivity extends android.app.Activity {
 
         if (found && password != null) {
             foundPasswords.add(password);
-            resultLabel.setText("✔ تم العثور\n" + password);
-            resultCard.setBackground(roundRect(GREEN, dp(14)));
-            resultLabel.setTextColor(0xFF000000);
-            resultCard.setVisibility(View.VISIBLE);
+            resultCard.setVisibility(View.GONE);
 
             if (autoCopy) {
                 try { ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE); if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("pw", password)); } catch (Exception ignored) {}
-                Toast.makeText(this, "تم النسخ", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "✔ " + password, Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "✔ تم العثور", Toast.LENGTH_LONG).show();
             }
             try { Vibrator vib = (Vibrator) getSystemService(VIBRATOR_SERVICE); if (vib != null) { if (Build.VERSION.SDK_INT >= 26) vib.vibrate(VibrationEffect.createOneShot(300, VibrationEffect.DEFAULT_AMPLITUDE)); else vib.vibrate(300); } } catch (Exception ignored) {}
 
-            mainScroll.smoothScrollTo(0, resultCard.getTop() - dp(60));
+            // scroll to the found row
+            int foundIdx = wordlist.indexOf(password);
+            if (foundIdx >= 0 && foundIdx < passwordRows.size())
+                mainScroll.smoothScrollTo(0, Math.max(0, passwordRows.get(foundIdx).getTop() - dp(80)));
         } else if (stopRequested) {
             resultLabel.setText("تم الإيقاف عند " + currentIndex + "/" + wordlist.size());
             resultCard.setBackground(roundRect(CARD_ALT, dp(14)));
