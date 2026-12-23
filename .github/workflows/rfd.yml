@@ -30,7 +30,7 @@ jobs:
       - name: Build RFD.exe
         shell: pwsh
         run: |
-          pip install -r src/Source/requirements.txt pyinstaller
+          pip install -r src/Source/requirements.txt pyinstaller pillow requests
           ./src/ReleaseScripts/CreateWindowsExecutable.ps1
           if (-not (Test-Path src/RFD.exe)) { throw "RFD.exe was not built" }
       - name: Package
